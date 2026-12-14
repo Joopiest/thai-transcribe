@@ -43,7 +43,6 @@ small{color:var(--mute);font-size:13px}
 #sum h2.s{font-size:24px;margin:0 0 4px}
 .set2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
 #sum label{margin-top:10px}
-#tx{width:100%;min-height:160px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;line-height:1.5;resize:vertical}
 #sst{font-size:14px;color:var(--mute)}#sst.err{color:var(--err)}
 .pw{overflow:auto;margin-top:16px}
 .doc{background:#fff;color:#1f2328;width:794px;max-width:100%;margin:0 auto;padding:60px 64px;font:400 14px/1.65 Sarabun,sans-serif;box-shadow:0 1px 6px rgba(0,0,0,.15)}
@@ -100,9 +99,7 @@ small{color:var(--mute);font-size:13px}
 <p><small id="note"></small></p>
 <section id="sum">
 <h2 class="s">สรุปความเป็น PDF</h2>
-<small>บทถอดเสียงจะเติมลงกล่องด้านล่างให้อัตโนมัติ แก้ไขได้ · กดปุ่มแล้วข้อความจะถูกคัดลอก และเปิดหน้า Artifact บน claude.ai ให้วาง แล้วกด "ให้ Claude สรุป" ใช้บัญชี claude.ai ของคุณ ไม่เสียเครดิต OpenRouter</small>
-<label for="tx">บทถอดเสียง</label>
-<textarea id="tx" placeholder="ถอดเสียงเสร็จแล้วข้อความจะมาอยู่ตรงนี้"></textarea>
+<small>กดปุ่มแล้วบทถอดเสียงทั้งหมดจะถูกคัดลอกให้ และเปิดหน้า Artifact บน claude.ai ให้วาง (Ctrl+V / กดค้างแล้ววาง) แล้วกด "ให้ Claude สรุป" ใช้บัญชี claude.ai ของคุณ ไม่เสียเครดิต OpenRouter</small>
 <div class="row" style="margin-top:10px;align-items:center">
 <button class="p" id="viaClaude">สรุปด้วยบัญชี claude.ai</button><span id="sst"></span>
 </div>
@@ -184,7 +181,6 @@ async function run(){
     render();
   }
   busy=false;
-  if(txAuto||!$('tx').value.trim()){$('tx').value=jobs.filter(j=>j.text!=null).map(j=>j.text).join('\n\n');txAuto=true}
 }
 
 async function send(c,k,p){
@@ -245,7 +241,6 @@ function dl(name,text){
 }
 const base=n=>n.replace(/\.[^.]+$/,'');
 const copy=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent='คัดลอกแล้ว'}catch(e){b.textContent='คัดลอกไม่ได้'}};
-let txAuto=true;
 const allText=()=>jobs.filter(j=>j.text!=null).map(j=>`## ${j.f.name}\n${j.text}`).join('\n\n');
 
 list.addEventListener('click',e=>{
@@ -268,12 +263,11 @@ document.addEventListener('drop',e=>{e.preventDefault();if(!drop.contains(e.targ
 // ---------- send transcript to the claude.ai summary artifact ----------
 const sst=$('sst');
 const smsg=(t,e)=>{sst.textContent=t;sst.className=e?'err':''};
-$('tx').addEventListener('input',()=>{txAuto=false});
 $('viaClaude').addEventListener('click',async e=>{
-  const tx=$('tx').value.trim();
-  if(!tx){smsg('ยังไม่มีบทถอดเสียง',1);return}
+  const tx=jobs.filter(j=>j.text).map(j=>j.text).join('\n\n').trim();
+  if(!tx){smsg('ยังไม่มีบทถอดเสียง ถอดเสียงไฟล์ก่อนครับ',1);return}
   try{await navigator.clipboard.writeText(tx);smsg('คัดลอกบทถอดเสียงแล้ว วางในหน้า Artifact ที่เปิดขึ้นมา แล้วกด "ให้ Claude สรุป"')}
-  catch(err){$('tx').select();smsg('คัดลอกอัตโนมัติไม่ได้ กด Ctrl+C เอง แล้ววางในหน้า Artifact',1)}
+  catch(err){smsg('คัดลอกอัตโนมัติไม่ได้ กดปุ่มคัดลอกที่ผลถอดเสียงด้านบนแทน แล้ววางในหน้า Artifact',1)}
   window.open('https://claude.ai/artifact/2mYm5jwftRYjAyQm76eGAs','_blank','noopener');
 });
 try{if(window.self!==window.top)$('pv').hidden=false}catch(e){$('pv').hidden=false}
