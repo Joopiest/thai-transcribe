@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ถอดเสียงภาษาไทย</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Sarabun:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--mute:light-dark(#5b5f66,#9fb5a8);--acc:#00a862;--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#d9e3dd,#1f3a2b);--err:light-dark(#b3261e,#ff8a80)}
 *{box-sizing:border-box;min-width:0}
@@ -100,30 +100,14 @@ small{color:var(--mute);font-size:13px}
 <p><small id="note"></small></p>
 <section id="sum">
 <h2 class="s">สรุปความเป็น PDF</h2>
-<small>บทถอดเสียงจะเติมลงกล่องด้านล่างให้อัตโนมัติ · ปุ่ม "สรุปด้วยบัญชี claude.ai" จะคัดลอกข้อความแล้วเปิดหน้า Artifact ให้วางและสรุป ไม่เสียเครดิต OpenRouter · ปุ่ม "สรุปผ่าน OpenRouter" สรุปและทำ PDF ในหน้านี้เลย แต่หักเครดิต</small>
-<div class="set2">
-<div><label for="topic">เรื่อง</label><input id="topic" placeholder="ไม่บังคับ ถ้าว่าง Claude จะตั้งให้"></div>
-<div><label for="when">วันเวลา</label><input id="when" placeholder="เช่น 14 ธ.ค. 2569"></div>
-<div><label for="chair">ผู้พูด</label><input id="chair" placeholder="ไม่บังคับ"></div>
-<div><label for="proj">โครงการ (ท้ายหน้า)</label><input id="proj" placeholder="เช่น ROKS ปีงบ 2570"></div>
-<div><label for="llm">โมเดลที่ใช้สรุป</label><select id="llm">
-<option value="anthropic/claude-sonnet-5.5">Claude Sonnet 5.5</option>
-<option value="anthropic/claude-haiku-5.5">Claude Haiku 5.5 (ถูกกว่า)</option>
-<option value="google/gemma-4-31b-it:free">Gemma 4 31B (ฟรี)</option>
-</select></div>
-</div>
+<small>บทถอดเสียงจะเติมลงกล่องด้านล่างให้อัตโนมัติ แก้ไขได้ · กดปุ่มแล้วข้อความจะถูกคัดลอก และเปิดหน้า Artifact บน claude.ai ให้วาง แล้วกด "ให้ Claude สรุป" ใช้บัญชี claude.ai ของคุณ ไม่เสียเครดิต OpenRouter</small>
 <label for="tx">บทถอดเสียง</label>
 <textarea id="tx" placeholder="ถอดเสียงเสร็จแล้วข้อความจะมาอยู่ตรงนี้"></textarea>
 <div class="row" style="margin-top:10px;align-items:center">
-<button class="p" id="viaClaude">สรุปด้วยบัญชี claude.ai</button><button id="go">สรุปผ่าน OpenRouter (เสียเครดิต)</button><button id="pdf" disabled>ดาวน์โหลด PDF</button><span id="sst"></span>
+<button class="p" id="viaClaude">สรุปด้วยบัญชี claude.ai</button><span id="sst"></span>
 </div>
-<div class="pw" hidden id="pw"><div class="doc" id="doc" contenteditable="true" spellcheck="false"></div></div>
-<small>คลิกที่เอกสารเพื่อแก้ไขก่อนดาวน์โหลดได้ · Claude Sonnet ใช้เงินราว 3–4 บาทต่อเสียง 1 ชั่วโมง Haiku ไม่ถึง 1 บาท หักจากเครดิต OpenRouter ส่วน Gemma ฟรี</small>
 </section>
 </main>
-<div id="pages" aria-hidden="true"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -281,110 +265,16 @@ drop.addEventListener('drop',e=>add(e.dataTransfer.files));
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();if(!drop.contains(e.target))add(e.dataTransfer.files)});
 
-// ---------- meeting summary + PDF ----------
+// ---------- send transcript to the claude.ai summary artifact ----------
+const sst=$('sst');
+const smsg=(t,e)=>{sst.textContent=t;sst.className=e?'err':''};
+$('tx').addEventListener('input',()=>{txAuto=false});
 $('viaClaude').addEventListener('click',async e=>{
   const tx=$('tx').value.trim();
   if(!tx){smsg('ยังไม่มีบทถอดเสียง',1);return}
   try{await navigator.clipboard.writeText(tx);smsg('คัดลอกบทถอดเสียงแล้ว วางในหน้า Artifact ที่เปิดขึ้นมา แล้วกด "ให้ Claude สรุป"')}
   catch(err){$('tx').select();smsg('คัดลอกอัตโนมัติไม่ได้ กด Ctrl+C เอง แล้ววางในหน้า Artifact',1)}
   window.open('https://claude.ai/artifact/2mYm5jwftRYjAyQm76eGAs','_blank','noopener');
-});
-const doc=$('doc'),go=$('go'),pdfB=$('pdf'),sst=$('sst');
-$('tx').addEventListener('input',()=>{txAuto=false});
-const smsg=(t,e)=>{sst.textContent=t;sst.className=e?'err':''};
-const fmt=s=>esc(s??'').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-const SF=['topic','when','chair','proj','llm'];
-try{const v=JSON.parse(localStorage.getItem('sum_form')||'{}');SF.forEach(k=>{if(v[k])$(k).value=v[k]})}catch(e){}
-SF.forEach(k=>$(k).addEventListener('change',()=>{try{localStorage.setItem('sum_form',JSON.stringify(Object.fromEntries(SF.map(f=>[f,$(f).value]))))}catch(e){}}));
-const PROMPT=(tx,m)=>`สรุปความจากบทถอดเสียงภาษาไทยด้านล่าง (เนื้อหาอาจเป็นการบรรยาย สัมภาษณ์ บันทึกเสียง หรือการพูดคุยทั่วไป ไม่ต้องเรียกว่าการประชุม เว้นแต่เนื้อหาเป็นการประชุมจริง)
-กติกา:
-- เขียนภาษาไทย กระชับ ตรงข้อเท็จจริง ห้ามแต่งชื่อคน ตัวเลข วันที่ ที่ไม่มีในบทถอดเสียง
-- บทถอดเสียงมาจากเครื่อง อาจสะกดชื่อเฉพาะผิด ถ้าไม่แน่ใจให้เขียนตามที่ได้ยินแล้วต่อท้าย (ไม่ชัด)
-- ใช้ **ตัวหนา** เน้นประเด็นสำคัญได้ ห้ามใช้ markdown อื่น
-- ปีเป็นพุทธศักราช
-ข้อมูลที่ผู้ใช้กรอก (ใช้ตามนี้ ถ้าว่างให้ดูจากบทถอดเสียง ถ้าไม่มีให้เว้นว่าง): เรื่อง="${m.topic}", วันที่="${m.when}", ผู้พูด="${m.chair}"
-ตอบเป็น JSON อย่างเดียว รูปแบบ:
-{"title":"ชื่อเรื่องสั้น ๆ (ไม่ต้องขึ้นต้นด้วยคำว่าสรุป)","speakers":"ผู้พูด (ว่างได้)","overview":["ย่อหน้า 1","ย่อหน้า 2"],"note":"ข้อสังเกตสำคัญ (ว่างได้)","keypoints":[{"head":"ประเด็นสำคัญสั้น","detail":"รายละเอียด"}],"sections":[{"heading":"หัวข้อเนื้อหา","items":[{"lead":"หัวเรื่องย่อย (ว่างได้)","text":"เนื้อหา"}]}],"actions":[{"who":"ผู้รับผิดชอบ","task":"สิ่งที่ต้องทำ","due":"กำหนด (ว่างได้)"}]}
-ภาพรวม 2-3 ย่อหน้า, ประเด็นสำคัญ 3-7 ข้อ, หัวข้อเนื้อหา 2-6 หัวข้อ, actions ใส่เฉพาะเมื่อในเสียงพูดถึงสิ่งที่ต้องทำจริง ไม่มีให้เป็น []
-บทถอดเสียง:
-"""
-${tx}
-"""`;
-function renderDoc(d,m,model){
-  const meta=[['วันที่',m.when],['ผู้พูด',d.speakers||m.chair],['แหล่งข้อมูล',`บทถอดเสียงอัตโนมัติ (Fish Audio Transcribe 2 Pro) สรุปโดย ${model}`]].filter(x=>x[1]);
-  let h=`<h1>${esc(d.title||m.topic||'สรุปความ')}</h1><ul>${meta.map(([k,v])=>`<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`;
-  h+=`<h2>ภาพรวม</h2>${(d.overview||[]).map(p=>`<p>${fmt(p)}</p>`).join('')}`;
-  if(d.note)h+=`<div class="note">${fmt(d.note)}</div>`;
-  const kp=d.keypoints||d.decisions||[];
-  if(kp.length)h+=`<h2>ประเด็นสำคัญ</h2><ol>${kp.map(x=>`<li><b>${fmt(x.head)}</b>${x.detail?' - '+fmt(x.detail):''}</li>`).join('')}</ol>`;
-  for(const s of d.sections||[])h+=`<h2>${esc(s.heading)}</h2><ul>${(s.items||[]).map(i=>`<li>${i.lead?`<b>${fmt(i.lead)}:</b> `:''}${fmt(i.text)}</li>`).join('')}</ul>`;
-  if((d.actions||[]).length)h+=`<h2>สิ่งที่ต้องทำต่อ</h2><ul>${d.actions.map(a=>`<li><b>${fmt(a.who||'ไม่ระบุ')}:</b> ${fmt(a.task)}${a.due?' ภายใน '+fmt(a.due):''}</li>`).join('')}</ul>`;
-  doc.innerHTML=h;$('pw').hidden=false;
-}
-go.addEventListener('click',async()=>{
-  const tx=$('tx').value.trim();
-  if(!tx){smsg('ยังไม่มีบทถอดเสียง',1);return}
-  let k=prov.value==='or'?key.value.trim():'';
-  if(!k){try{k=localStorage.getItem('or_key')||''}catch(e){}}
-  if(!k){smsg('ต้องใช้ OpenRouter API key: เลือกผู้ให้บริการ OpenRouter แล้วใส่คีย์ด้านบน',1);return}
-  const m=Object.fromEntries(SF.map(f=>[f,$(f).value.trim()]));
-  const model=$('llm').value,mname=$('llm').selectedOptions[0].textContent.replace(/\s*\(.*$/,'');
-  go.disabled=true;smsg(`${mname} กำลังสรุป...`);const t0=performance.now();
-  try{
-    const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+k,'Content-Type':'application/json','X-Title':'Thai transcribe test'},
-      body:JSON.stringify({model,messages:[{role:'user',content:PROMPT(tx,m)}],max_tokens:8000,temperature:0.2})});
-    const raw=await r.text();let d;try{d=JSON.parse(raw)}catch(e){d=null}
-    if(!r.ok)throw new Error(`HTTP ${r.status}: `+(d&&d.error&&d.error.message||raw.slice(0,300)));
-    const t=(d.choices&&d.choices[0].message.content||'').replace(/^[^{]*/,'').replace(/[^}]*$/,'');
-    renderDoc(JSON.parse(t),m,mname);
-    const u=d.usage||{};
-    pdfB.disabled=false;smsg(`สรุปเสร็จใน ${((performance.now()-t0)/1000).toFixed(0)} วินาที`+(u.cost!=null?` · ค่าใช้จ่าย $${(+u.cost).toFixed(4)}`:'')+' · ตรวจ/แก้เอกสารแล้วกดดาวน์โหลด PDF');
-  }catch(e){smsg(e instanceof SyntaxError?'โมเดลตอบกลับไม่เป็นรูปแบบที่อ่านได้ ลองกดอีกครั้งหรือเปลี่ยนโมเดล':'สรุปไม่สำเร็จ: '+e.message,1)}
-  finally{go.disabled=false}
-});
-function paginate(foot){
-  const box=$('pages');box.innerHTML='';const blocks=[];
-  for(const n of doc.children){
-    if((n.tagName==='UL'||n.tagName==='OL')&&n.children.length>1){let i=0;for(const li of n.children){const l=document.createElement(n.tagName);if(n.tagName==='OL')l.start=++i;l.appendChild(li.cloneNode(true));l.dataset.cont='1';blocks.push(l)}}
-    else blocks.push(n.cloneNode(true));
-  }
-  const pages=[];
-  const newPage=()=>{const pg=document.createElement('div');pg.className='doc';const b=document.createElement('div');pg.appendChild(b);box.appendChild(pg);pages.push(pg);return b};
-  let body=newPage();const LIM=1123-60-70,isHead=x=>x&&/^H[23]$/.test(x.tagName);
-  for(let k=0;k<blocks.length;k++){
-    const b=blocks[k];
-    if(b.dataset.cont){b.style.margin='0';const nx=blocks[k+1];if(!nx||!nx.dataset.cont||nx.tagName!==b.tagName)b.style.marginBottom='9px'}
-    body.appendChild(b);
-    if(body.scrollHeight>LIM&&body.children.length>1){
-      body.removeChild(b);const carry=isHead(body.lastElementChild)?body.lastElementChild:null;if(carry)body.removeChild(carry);
-      body=newPage();if(carry)body.appendChild(carry);body.appendChild(b);
-    }
-  }
-  pages.forEach((p,i)=>{const f=document.createElement('div');f.className='ft';f.textContent=`${foot} · หน้า ${i+1}/${pages.length}`;p.appendChild(f)});
-  return pages;
-}
-pdfB.addEventListener('click',async()=>{
-  if(!window.html2canvas||!window.jspdf){smsg('โหลดตัวสร้าง PDF ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต)',1);return}
-  pdfB.disabled=true;
-  try{
-    await document.fonts.ready;
-    const title=(doc.querySelector('h1')||{}).textContent||'สรุปความ';
-    const foot=[$('proj').value.trim(),title].filter(Boolean).join(' · ');
-    const pages=paginate(foot);
-    const pdf=new jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
-    for(let i=0;i<pages.length;i++){
-      smsg(`กำลังสร้าง PDF หน้า ${i+1}/${pages.length}...`);
-      const c=await html2canvas(pages[i],{scale:2.2,backgroundColor:'#fff',logging:false});
-      if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,595.28,841.89);
-    }
-    $('pages').innerHTML='';
-    const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(pdf.output('blob'));
-    a.download=`${ymd} ${title}`.replace(/[\\/:*?"<>|]/g,'').slice(0,120)+'.pdf';
-    window.__pdfName=a.download;document.body.appendChild(a);a.click();a.remove();
-    smsg('ดาวน์โหลด PDF แล้ว');
-  }catch(e){smsg('สร้าง PDF ไม่สำเร็จ: '+e.message,1)}
-  finally{pdfB.disabled=false}
 });
 try{if(window.self!==window.top)$('pv').hidden=false}catch(e){$('pv').hidden=false}
 setProv();render();
