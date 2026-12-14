@@ -15,7 +15,7 @@ header div,main{max-width:900px;margin:0 auto}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 6px;font-weight:600}
 header p{margin:0;opacity:.92}
 main{padding:20px 16px 60px}
-.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
+.set{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
 @media(max-width:900px){.set{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:640px){.set{grid-template-columns:minmax(0,1fr)}}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
@@ -66,9 +66,9 @@ small{color:var(--mute);font-size:13px}
 <main>
 <div id="pv" hidden style="background:#fff4d6;color:#3d2c00;border:1px solid #e0b84a;border-radius:10px;padding:12px 14px;margin-bottom:16px"><b>ตอนนี้กำลังเปิดในหน้าพรีวิว</b> หน้าพรีวิวบล็อกการเชื่อมต่อออกไปยัง OpenRouter จึงถอดเสียงจากตรงนี้ไม่ได้ กรุณาดาวน์โหลดไฟล์นี้ แล้วดับเบิลคลิกเปิดใน Chrome หรือ Edge</div>
 <div class="set">
-<div>
+<div hidden>
 <label for="prov">ผู้ให้บริการ</label>
-<select id="prov"><option value="or">OpenRouter (ฟรี)</option><option value="fish">Fish Audio (โดยตรง, เสียเงิน)</option></select>
+<select id="prov"><option value="or">OpenRouter (ฟรี)</option></select>
 </div>
 <div>
 <label for="key" id="keyLbl">API key</label>
@@ -130,15 +130,12 @@ const $=id=>document.getElementById(id);
 const key=$('key'),rem=$('remember'),list=$('list'),drop=$('drop'),file=$('file'),info=$('info');
 const jobs=[];let busy=false;const MAX=50*1048576,SR=16000,CH=300;
 const P={
-  fish:{name:'Fish Audio',lbl:'Fish Audio API key',ph:'คีย์จาก fish.audio/app/api-keys',model:'transcribe-2-pro',store:'fish_key',
-    url:'https://api.fish.audio/v1/asr',file:'audio',chunk:(sz,d)=>d>3500,
-    note:'ไฟล์ถูกส่งตรงจากเบราว์เซอร์ของคุณไปที่ Fish Audio เท่านั้น · คิดเงินตามความยาวเสียง: Transcribe 2 Pro ราคาโปรโมชัน 0.06 ดอลลาร์ต่อชั่วโมงเสียง ถึง 31 ธ.ค. 2026 (ปกติ 0.16) · ส่งได้ครั้งละไม่เกิน 60 นาที ไฟล์ที่ยาวกว่าจะถูกหั่นให้อัตโนมัติ'},
   or:{name:'OpenRouter',lbl:'OpenRouter API key',ph:'sk-or-v1-...',model:'fish-audio/transcribe-2-pro:free',store:'or_key',
     url:'https://openrouter.ai/api/v1/audio/transcriptions',file:'file',chunk:(sz,d)=>sz>24*1048576||d>600,
     note:'ไฟล์ถูกส่งตรงจากเบราว์เซอร์ของคุณไปที่ OpenRouter เท่านั้น · รุ่นฟรีไม่คิดเงิน แต่บัญชีต้องมียอดคงเหลืออย่างน้อย 0.50 ดอลลาร์ · จำกัด 20 ครั้ง/นาที และ 50 ครั้ง/วัน · ไฟล์ที่ใหญ่กว่า 24 MB หรือยาวกว่า 10 นาที จะถูกหั่นเป็นท่อนละ 5 นาที แต่ละท่อนนับเป็น 1 ครั้ง'}
 };
 const prov=$('prov');const cur=()=>P[prov.value];
-try{const v=localStorage.getItem('prov');if(P[v])prov.value=v}catch(e){}
+prov.value='or';
 function setProv(){
   const c=cur();$('keyLbl').textContent=c.lbl;key.placeholder=c.ph;$('model').value=c.model;$('note').textContent=c.note;
   key.value='';rem.checked=false;
